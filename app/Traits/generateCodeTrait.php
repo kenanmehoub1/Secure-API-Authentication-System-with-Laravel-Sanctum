@@ -2,16 +2,10 @@
 
 namespace App\Traits;
 
-use App\Events\VerifyUserEvent;
-use App\Models\User;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Cache;
-
-
-
 trait generateCodeTrait
 {
-    
+
 
 
 

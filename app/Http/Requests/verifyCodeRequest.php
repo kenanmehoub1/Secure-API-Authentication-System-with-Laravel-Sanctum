@@ -24,6 +24,7 @@ class VerifyCodeRequest extends FormRequest
         return [
               'user_id' => 'required|exists:users,id',
         'code' => 'required|string',
+        'token'=>'required',
         ];
     }
 }

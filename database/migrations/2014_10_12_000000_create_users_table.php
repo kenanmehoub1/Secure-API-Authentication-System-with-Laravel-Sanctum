@@ -7,32 +7,32 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
-     */
+    * Run the migrations.
+    */
     public function up(): void
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('full_name',50);
-            $table->string('email',255)->unique();
+            $table->string('full_name', 50);
+            $table->string('email', 255)->unique();
             $table->string('password');
             $table->string('profile_photo')->nullable()->unique();
             $table->string('phone_number')->unique();
             $table->boolean('email_verified')->default(false);
-            $table->string('email_verification_code',100)->nullable();
-            
-            
-            
-           
-            $table->timestamps();
-        });
-    }
+                $table->string('email_verification_code', 100)->nullable();
 
-    /**
-     * Reverse the migrations.
-     */
-    public function down(): void
-    {
-        Schema::dropIfExists('users');
-    }
-};
+
+
+
+                $table->timestamps();
+            });
+        }
+
+        /**
+        * Reverse the migrations.
+        */
+        public function down(): void
+        {
+            Schema::dropIfExists('users');
+        }
+    };

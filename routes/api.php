@@ -16,24 +16,24 @@ use Illuminate\Support\Facades\Route;
 
 // Authentication Routes
 Route::prefix('auth')->group(function () {
-    Route::post('/register', [AuthController::class, 'register'])->name('auth.register');
-    
-    Route::get('/verify', [AuthController::class, 'verifyEmailCode'])->name('auth.verify');
-    
-    Route::get('/ResetPassword', [AuthController::class, 'ResetPassword'])->name('auth.ResetPassword');
-    
-    Route::get('/ConfirmLogin', [AuthController::class, 'Verify2FaCode'])->name('auth.ConfirmLogin');
-    
-    Route::post('/ResendVerificationCode', [AuthController::class, 'ResendVerificationCode'])->middleware('check.verification.limit');
+Route::post('/register', [AuthController::class, 'register'])->name('auth.register');
+
+Route::get('/verify', [AuthController::class, 'verifyEmailCode'])->name('auth.verify');
+
+Route::get('/ResetPassword', [AuthController::class, 'ResetPassword'])->name('auth.ResetPassword');
+
+Route::get('/ConfirmLogin', [AuthController::class, 'Verify2FaCode'])->name('auth.ConfirmLogin');
+
+Route::post('/ResendVerificationCode', [AuthController::class, 'ResendVerificationCode'])->middleware('check.verification.limit');
 
 Route::post('/ForgotPassword', [AuthController::class, 'ForgotPassword'])->name('auth.ForgotPassword');
 
 Route::post('/refreshToken', [AuthController::class, 'refreshToken'])->name('auth.refreshToken');
 
-    Route::middleware(['auth:sanctum'])->group(function () {
-        Route::post('/login', [AuthController::class, 'login'])->name('auth.login');
-        
-        Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
-        
-    });
+Route::middleware(['auth:sanctum'])->group(function () {
+Route::post('/login', [AuthController::class, 'login'])->name('auth.login');
+
+Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
+
+});
 });
