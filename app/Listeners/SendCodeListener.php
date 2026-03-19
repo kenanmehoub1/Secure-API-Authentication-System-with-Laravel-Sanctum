@@ -7,8 +7,9 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 
-class SendCodeListener
+class SendCodeListener implements ShouldQueue
 {
+    use InteractsWithQueue;
     /**
      * Create the event listener.
      */
@@ -25,7 +26,7 @@ class SendCodeListener
         Mail::send('emails.verification', [
             'code' => $event->code,
             'user' => $event->user,
-            'token' => $event->token,
+           
             
             
         ], function ($message) use ($event) {

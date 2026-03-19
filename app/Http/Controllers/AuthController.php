@@ -18,7 +18,8 @@ use App\Http\Requests\ {
     registerRequest,
     verifyCodeRequest,
     LoginRequest,
-    RequireEmailRequest
+    RequireEmailRequest,
+    resetPasswordRequest
 };
 
 use App\Traits\ {
@@ -53,83 +54,75 @@ class AuthController extends Controller
     public function register(registerRequest $request) {
         $fields = $request->validated();
 
-        $profilePhoto = $request->file('profile_photo');
-
-        $profilePhotoPath = $profilePhoto?->storeAs('profile_photo', $this->generateUniqueName($profilePhoto), 'public');
-
+      
         // Create a new user
         $code = $this->generateCode();
         $user = User::create
         ([
             'full_name' => $fields['full_name'],
             'email' => $fields['email'],
-            'phone_number' => $fields['phone_number'],
-            'profile_photo' => $profilePhotoPath,
+           
             'password' => Hash::make($fields['password']),
             'email_verification_code' => $code,
             'email_verified' => false,
+            'terms_accepted' => $fields['terms_accepted'],
         ]);
 
         if (is_null($user)) {
             return $this->errorResponse('User access error occurred.', 401);
         }
 
-        $ipAddress = request()->ip();
+        
 
-        Cache::put($ipAddress, $code, 180);
+        Cache::put('verify_'.$user->id, $code, 180);
 
-        $token = $user->createToken('myapptoken', ['*'], Carbon::now()->addDays(3))->plainTextToken;
+     
+        event(new VerifyUserEvent($user,$code));
 
-        //we built a database for token
-        token::create([
-            'user_id' => $user->id,
-            'token' => $token,
-            'expired_at' => Carbon::now()->addDays(3)
-        ]);
-        event(new VerifyUserEvent($user,$code, $token));
-
-        return $this->successMessage('Your account has been registered to confirm your Gmail. Please check your email.', 200);
+        return $this->successMessage('Your account has been registered to confirm your Gmail. Please check your email.', 202);
     }
 
 
 
 
 
-    public function verifyEmailCode(verifyCodeRequest $request) {
-        $request->validated();
+public function verifyEmailCode(verifyCodeRequest $request) {
+    $request->validated();
 
-        $user = User::find($request->user_id);
-
-        if (!$user) {
-            return $this->errorResponse('User not found.', 404);
-        }
-
-        $ipAddress = request()->ip();
-        $cachedCode = Cache::get($ipAddress);
-
-        if (!$cachedCode) {
-            return $this->errorResponse('Verification code has expired.', 400);
-        }
-
-        if ($cachedCode !== $user->email_verification_code) {
-            return $this->errorResponse('Invalid verification code.', 400);
-        }
-
-        $user->email_verified = true;
-        $user->email_verification_code = null;
-        $user->save();
-
-        Cache::forget($ipAddress);
-        $token=$request->token;
-        if(!$token){
-       return $this->errorResponse(
-         'there are no kolen',400);   
-        
-        }
-        
-        return $this->successResponse(['token'=>$token], 'Email verified successfully!', 200);
+    $user = User::find($request->user_id);
+    if (!$user) {
+        return $this->errorResponse('User not found.', 401);
     }
 
+    
+    $cachedCode = Cache::get('verify_'.$user->id);
+
+    if (!$cachedCode) {
+        return $this->errorResponse('Verification code has expired.', 410);
+    }
+
+    if ($cachedCode !== $user->email_verification_code) {
+        return $this->errorResponse('Invalid verification code.', 400);
+    }
+
+    $user->email_verified = true;
+    $user->email_verification_code = null;
+    $user->save();
+    Cache::forget('verify_'.$user->id);
+
+   
+    $token = $user->createToken('myapptoken', ['*'], Carbon::now()->addDays(3))->plainTextToken;
+
+    
+    token::create([
+        'user_id' => $user->id,
+        'token' => $token,
+        'expired_at' => Carbon::now()->addDays(3),
+        'used' => false
+    ]);
+
+    return $this->successResponse(['full_name'=> $user->full_name,'email'=> $user->email,'token' => $token,], 'Email verified successfully!', 200);
+}
 
 
 
@@ -156,7 +149,7 @@ handle
 
     */
 
-        return $this->successMessage('Please check your email to confirm your account.', 200);
+        return $this->successMessage('Please check your email to confirm your account.', 202);
     }
 
 
@@ -167,80 +160,87 @@ handle
     public function login(LoginRequest $request) {
         $fields = $request->validated();
         $user = User::where(
-            'email', $fields['email_or_number'])
-        ->orWhere(
-            'phone_number', $fields['email_or_number'])
-        ->first();
+            'email', $fields['email'])->first();
 
         if (!$user || !Hash::check($fields['password'], $user->password)) {
-            return $this->errorResponse('email ,number or password is wrong.', 401);
+            return $this->errorResponse('email or password is wrong.', 401);
         }
 
         if ($user->email_verified == 0) {
             return $this->errorResponse('Email not verified. Please verify your email to log in.', 403);
         }
         $code = $this->generateCode();
-        $ipAddress = request()->ip();
-        Cache::put($ipAddress, $code, 180);
+      
+        Cache::put('2fa_'.$user->id, $code, 180);
 
         event(new Verify2FA($user, $code));
 
-        return $this->successMessage('Please check your email to confirm your login.', 200);
+        return $this->successMessage('Please check your email to confirm your login.', 202);
     }
 
 
 
 
 
-    public function Verify2FaCode(VerifyCodeRequest $request) {
-        $request->validated();
+   
 
-        $user = User::find($request->user_id);
+public function Verify2FaCode(VerifyCodeRequest $request)
+{
+    $request->validated();
 
+    $user = User::find($request->user_id);
 
-        if (!$user) {
-            return $this->errorResponse('User not found.', 404);
-        }
-
-        $ipAddress = request()->ip();
-        $cachedCode = Cache::get($ipAddress);
-
-        if (!$cachedCode) {
-            return $this->errorResponse('Verification code has expired.', 400);
-        }
-
-        if ($cachedCode !== $request->code) {
-            return $this->errorResponse('Invalid verification code.', 400);
-        }
-
-
-
-        Cache::forget($ipAddress);
-
-        return $this->successResponse($user, 'You have successfully logged in.', 200);
+    if (!$user) {
+        return $this->errorResponse('User not found.', 401);
     }
 
+   
+    $cachedCode = Cache::get('2fa_'.$user->id);
 
-
-
-    public function refreshToken(RequireEmailRequest $request): JsonResponse
-    {
-        $x = $request->validated();
-        $user = User::where('email', $x['email'])->first();
-
-        if (!$user) {
-            return $this->errorResponse('User not found', 400);
-        }
-
-
-        $newToken = $user->createToken('myapptoken', ['*'], Carbon::now()->addMinutes(20))->plainTextToken;
-
-
-        token::where('user_id', $user->id)->update(['token' => $newToken]);
-
-        return $this->successResponse(['token' => $newToken], 'Token refreshed successfully', 201);
+    if (!$cachedCode) {
+        return $this->errorResponse('Verification code has expired.', 410);
     }
 
+    if ($cachedCode !== $request->code) {
+        return $this->errorResponse('Invalid verification code.', 400);
+    }
+
+    Cache::forget('2fa_'.$user->id);
+
+    
+  $token = $user->createToken('myapptoken', ['*'], Carbon::now()->addMinutes(20))->plainTextToken;
+
+token::create([
+    'user_id' => $user->id,
+    'token' => $token,
+    'expired_at' => Carbon::now()->addMinutes(20),
+    'used' => false
+]);
+
+    return $this->successResponse(
+        ['token' => $token],
+        'You have successfully logged in.',
+        200
+    );
+}
+
+
+ public function refreshToken(Request $request): JsonResponse
+{
+    $user = auth()->user();
+
+    // حذف التوكن الحالي
+    $request->user()->currentAccessToken()->delete();
+
+    // إنشاء توكن جديد
+    $newToken = $user->createToken('myapptoken')->plainTextToken;
+
+    return $this->successResponse(
+        ['token' => $newToken],
+        'Token refreshed successfully',
+        201
+    );
+}
 
 
 
@@ -255,61 +255,82 @@ handle
 
 
 
-    public function ForgotPassword(RequireEmailRequest $request) {
-        $x = $request->validated();
-        /*
-        we used here "where" to search for the user by "email"
-        we canct use "find" to search for the user by "email"
-         because "find" just used with "id" and we can't use with "email or name...etc"
-        */
-        $user = User::where('email', $x['email'])->first();
+  public function ForgotPassword(RequireEmailRequest $request)
+{
+    $x = $request->validated();
 
-        if (!$user) {
-            return $this->errorResponse('User not found', 400);
-        }
-        $code = $this->generateCode();
-        $ipAddress = request()->ip();
+    $user = User::where('email', $x['email'])->first();
 
-        Cache::put($ipAddress, $code, 180);
+    if (!$user) {
+        return $this->errorResponse('User not found', 400);
+    }
+
+      $code = $this->generateCode();
+      
+        Cache::put('reset_'.$user->id, $code, 180);
+
         event(new ForgotPassword($user, $code));
-        return $this->successMessage('Password reset code has been sent to your email.', 200);
-    }
 
+   
 
-
-
-
-
-    public function ResetPassword(VerifyCodeRequest $request) {
-        $request->validated();
-
-        $user = User::find($request->user_id);
-
-        if (!$user) {
-            return $this->errorResponse('User not found.', 404);
-        }
-
-        $ipAddress = request()->ip();
-        $cachedCode = Cache::get($ipAddress);
-
-        if (!$cachedCode) {
-            return $this->errorResponse('Verification code has expired.', 400);
-        }
-
-        if ($cachedCode !== $request->code) {
-            return $this->errorResponse('Invalid verification code.', 400);
-        }
-        $code1 = $this->generateCode();
-        $code2 = $this->generateCode();
-        $newPassword = $code1 . $code2;
-        $user->update(['password' => Hash::make($newPassword)]);
-        $user->save();
-
-        Cache::forget($ipAddress);
-
-        return $this->successResponse(['newPassword' => $newPassword], 'this is new passwoed', 200);
-
-    }
-
-
+    return $this->successMessage('Password reset code has been sent to your email.', 202);
 }
+
+
+
+
+
+
+   public function verifyResetCode(VerifyCodeRequest $request)
+{
+    $request->validated();
+
+    $user = User::find($request->user_id);
+
+    if (!$user) {
+        return $this->errorResponse('User not found.', 401);
+    }
+
+     $cachedCode = Cache::get('reset_'.$user->id);
+
+    if (!$cachedCode) {
+        return $this->errorResponse('Verification code has expired.', 410);
+    }
+
+    if ($cachedCode !== $request->code) {
+        return $this->errorResponse('Invalid verification code.', 400);
+    }
+
+    Cache::forget('reset_'.$user->id);
+
+    
+  $token = $user->createToken('myapptoken', ['*'], Carbon::now()->addMinutes(20))->plainTextToken;
+
+token::create([
+    'user_id' => $user->id,
+    'token' => $token,
+    'expired_at' => Carbon::now()->addMinutes(20),
+    'used' => false
+]);
+
+    return $this->successResponse(
+        ['token' => $token],
+        'Successful verification. You can reset your password.',
+        200
+    );
+}
+
+ public function resetPassword(resetPasswordRequest $request)
+{
+    $request->validated();
+
+    $user = auth()->user();
+
+    $user->update([
+        'password' => Hash::make($request->password),
+    ]);
+
+    return $this->successMessage('Password changed successfully', 200);
+}
+}
+

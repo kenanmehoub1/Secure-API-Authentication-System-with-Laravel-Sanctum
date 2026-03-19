@@ -19,12 +19,12 @@ class VerifyUserEvent
      */
      public $user;
      public $code;
-     public $token;
-    public function __construct($user,$code,$token)
+    
+    public function __construct($user,$code)
     {
         $this->user = $user;
         $this->code = $code;
-        $this->token = $token;
+    
     }
 
     /**

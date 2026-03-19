@@ -9,6 +9,6 @@
     <p>Your verification code is: {{ $code }}</p>
 
     <p>Please click the link below to Reset Password:</p>
-    <a href="{{ url('/api/auth/ResetPassword?code=' . $code . '&user_id=' . $user->id) }}">ResetPassword</a>
+    <a href="{{ url('/api/auth/verifyResetCode?code=' . $code . '&user_id=' . $user->id) }}">ResetPassword</a>
 </body>
 </html>

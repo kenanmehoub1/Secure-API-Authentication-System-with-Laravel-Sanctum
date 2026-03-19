@@ -7,8 +7,10 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 
-class PasswordRecoveryEmail
+
+     class PasswordRecoveryEmail implements ShouldQueue
 {
+    use InteractsWithQueue;
     /**
      * Create the event listener.
      */

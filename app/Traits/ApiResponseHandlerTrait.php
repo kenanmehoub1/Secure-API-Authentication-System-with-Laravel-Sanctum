@@ -9,6 +9,7 @@ trait ApiResponseHandlerTrait
   {
     return response()->json(
       [
+        'success'=>true,
       'data'=> $data,
       'message'=> $message
       ],$status);
@@ -17,6 +18,7 @@ trait ApiResponseHandlerTrait
   {
     return response()->json(
       [
+        'success'=>false,
       'message'=> $message
       ],$status);
   }
@@ -24,6 +26,7 @@ trait ApiResponseHandlerTrait
   {
     return response()->json(
       [
+      'success'=>true,
       'message'=> $message
       ],$status);
   }

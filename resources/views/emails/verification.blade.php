@@ -10,6 +10,6 @@ dy>
   
     
     <p>Please click the link below to verify your email:</p>
-    <a href="{{ url('/api/auth/verify?code=' . $code . '&user_id=' . $user->id.'&token='.$token) }}">Verify Email</a>
+    <a href="{{ url('/api/auth/verify?code=' . $code . '&user_id=' . $user->id) }}">Verify Email</a>
 </body>
 </html>

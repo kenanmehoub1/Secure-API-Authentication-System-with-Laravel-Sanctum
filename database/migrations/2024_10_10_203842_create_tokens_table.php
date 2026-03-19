@@ -16,6 +16,7 @@ return new class extends Migration
         $table->foreignId('user_id')->constrained()->onDelete('cascade');
         $table->string('token');
         $table->timestamp('expired_at')->nullable();
+          $table->boolean('used')->default(false);
         $table->timestamps();
     });
     

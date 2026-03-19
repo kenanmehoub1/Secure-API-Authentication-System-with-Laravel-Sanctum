@@ -39,7 +39,7 @@ class CheckVerificationCodeLimit
     // تحقق من وجود البريد الإلكتروني
     if (is_null($email) || $email =='') {
       
-        return response()->json(['error' => 'البريد الإلكتروني مطلوب'], 400);
+        return response()->json(['error' => 'Email address is required.'], 400);
     }
     $user = User::where('email', $email)->first();
 

@@ -8,7 +8,7 @@
     
     <p>Your verification code is: {{ $code }}</p>
 
-    <p>Please click below to confirm your login.</p>
+   
     <a href="{{ url('/api/auth/ConfirmLogin?code=' . $code . '&user_id=' . $user->id) }}">Confirm Login</a>
 </body>
 </html>
