@@ -53,7 +53,12 @@ class AuthController extends Controller
 
     public function register(registerRequest $request) {
         $fields = $request->validated();
+        
+      // $profilePhoto = $request->file('profile_photo');
 
+       // $profilePhotoPath = $profilePhoto?->storeAs('profile_photo', $this->generateUniqueName($profilePhoto), 'public');
+
+       
       
         // Create a new user
         $code = $this->generateCode();
@@ -61,7 +66,8 @@ class AuthController extends Controller
         ([
             'full_name' => $fields['full_name'],
             'email' => $fields['email'],
-           
+            // 'phone_number' => $fields['phone_number'],
+            //'profile_photo' => $profilePhotoPath,
             'password' => Hash::make($fields['password']),
             'email_verification_code' => $code,
             'email_verified' => false,
